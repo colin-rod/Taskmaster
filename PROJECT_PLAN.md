@@ -9,7 +9,7 @@
 > (Idea → Upcoming → Outstanding → Done) rather than being rewritten. Link to a
 > `docs/plans/*.md` when one exists so this file stays scannable.
 
-_Last updated: 2026-10-05_
+_Last updated: 2026-10-12_
 
 ---
 
@@ -74,6 +74,13 @@ _Last updated: 2026-10-05_
 
 ## ✅ Recently done (rolling, last ~10)
 
+- [x] **Desktop checkbox not completing tasks — hardening (2026-10-12)** —
+  couldn't reproduce in Chromium, so fixed the likely causes: the checkbox click
+  is now attached directly to the button (like the ellipsis), a failed toggle
+  shows an error toast with the server's reason instead of silently reverting,
+  and the nested `<button>`s (Sort & Filter bar, every Popover/AlertDialog
+  trigger) that broke hydration on every page are gone — triggers now use
+  bits-ui's `child` snippet.
 - [x] **"Today" is the local date everywhere (2026-10-04)** — the browser
   reports its time zone in a `tz` cookie (`locals.timeZone`), and the sidebar
   counts, Today / Overdue views, calendar, due filters, due-date colours,
@@ -108,7 +115,3 @@ _Last updated: 2026-10-05_
 - [x] **Completed view sorting & filtering (2026-08-13)**
 - [x] **Removed the Upcoming view (2026-08-13)**
 - [x] **TaskSheet / layout icon + styling pass (2026-08-13)**
-- [x] **Clean & Vibrant redesign, Phases 1–7 (merged 2026-08-11)** — new design
-  tokens, simplified TaskRow, unified Quick Add + global `c` shortcut, re-skinned
-  nav + empty states, `SmartViewShell` + shared nav config, `Button` primitive,
-  dark mode, command palette.

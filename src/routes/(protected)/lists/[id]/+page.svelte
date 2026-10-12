@@ -62,14 +62,15 @@
       {#if isOwner}
         <Popover.Root>
           <Popover.Trigger>
-            <button
-              type="button"
-              title="Change icon and color"
-              class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 hover:ring-2 hover:ring-offset-2 hover:ring-primary/40 transition-all shadow-sm"
-              style="background-color: {localColor || 'hsl(var(--foreground-muted))'}"
-            >
-              <LocalListIcon class="w-5 h-5 text-white" />
-            </button>
+            {#snippet child({ props })}
+              <button {...props}
+                title="Change icon and color"
+                class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 hover:ring-2 hover:ring-offset-2 hover:ring-primary/40 transition-all shadow-sm"
+                style="background-color: {localColor || 'hsl(var(--foreground-muted))'}"
+              >
+                <LocalListIcon class="w-5 h-5 text-white" />
+              </button>
+            {/snippet}
           </Popover.Trigger>
           <Popover.Content class="w-72 p-3" align="start">
             <form

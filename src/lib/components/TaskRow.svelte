@@ -200,6 +200,21 @@
     });
   }
 
+  // Same reasoning as attachOpenDetails: a delegated onclick on the checkbox can
+  // be swallowed before the root listener replays it, so the task silently
+  // never completes. Listen on the button itself.
+  function attachToggle(node: HTMLElement) {
+    const offPointer = on(node, 'pointerdown', (e) => e.stopPropagation());
+    const offClick = on(node, 'click', (e) => {
+      e.stopPropagation();
+      toggleForm?.requestSubmit();
+    });
+    return () => {
+      offPointer();
+      offClick();
+    };
+  }
+
   function handleRowClick(e: MouseEvent) {
     if (!isTouchDevice) return; // pointer devices open via dblclick / ellipsis
     const target = e.target as HTMLElement;
@@ -294,6 +309,13 @@
                   }
                 } else {
                   optimisticStatus = prevStatus;
+                  const message =
+                    result.type === 'failure'
+                      ? (result.data as { error?: string } | undefined)?.error
+                      : result.type === 'error'
+                        ? result.error?.message
+                        : undefined;
+                  toast.error(message ? `Couldn't update task: ${message}` : "Couldn't update task — please try again.");
                 }
                 await update();
               };
@@ -305,11 +327,7 @@
               type="button"
               class="tap-target shrink-0 flex items-center justify-center"
               disabled={toggling}
-              onpointerdown={(e) => e.stopPropagation()}
-              onclick={(e) => {
-                e.stopPropagation();
-                toggleForm?.requestSubmit();
-              }}
+              {@attach attachToggle}
               aria-label={optimisticStatus === 'done' ? 'Reopen task' : 'Complete task'}
             >
               <span
@@ -400,18 +418,18 @@
                 <!-- Checklist badge — interactive popover -->
                 {#if checklistTotal > 0}
                   <Popover.Root>
-                    <Popover.Trigger>
-                      <button
-                        type="button"
-                        class="text-[11px] flex items-center gap-1 px-1.5 py-0.5 rounded-full cursor-pointer {checklistDone === checklistTotal ? 'bg-status-done/10 text-status-done' : 'bg-background text-foreground-muted/80 border border-border/50'}"
-                        aria-label="Checklist: {checklistDone} of {checklistTotal} complete"
-                        onclick={(e) => e.stopPropagation()}
-                      >
-                        <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <path d="M3 8h10M3 4h10M3 12h10" />
-                        </svg>
-                        {checklistDone}/{checklistTotal}
-                      </button>
+                    <Popover.Trigger onclick={(e) => e.stopPropagation()}>
+                      {#snippet child({ props })}
+                        <button {...props}
+                          class="text-[11px] flex items-center gap-1 px-1.5 py-0.5 rounded-full cursor-pointer {checklistDone === checklistTotal ? 'bg-status-done/10 text-status-done' : 'bg-background text-foreground-muted/80 border border-border/50'}"
+                          aria-label="Checklist: {checklistDone} of {checklistTotal} complete"
+                        >
+                          <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M3 8h10M3 4h10M3 12h10" />
+                          </svg>
+                          {checklistDone}/{checklistTotal}
+                        </button>
+                      {/snippet}
                     </Popover.Trigger>
                     <Popover.Content class="w-60 p-2 space-y-1" align="start" side="top" sideOffset={6}>
                       {#each sortedChecklistItems as item (item.id)}
@@ -485,15 +503,15 @@
                         <BarChart2 class="w-3 h-3" aria-hidden="true" />
                         {displayValue}/{task.progress_total}{#if progressShowLeft}<span class="text-[9px] opacity-60 ml-0.5">left</span>{/if}
                       </button>
-                      <Popover.Trigger>
-                        <button
-                          type="button"
-                          onclick={() => { progressInputValue = task.progress_current ?? 0; }}
-                          class="text-[11px] px-1 py-0.5 rounded-r-full cursor-pointer {badgeClasses} border-l-0"
-                          aria-label="Edit progress"
-                        >
-                          <Pencil class="w-2.5 h-2.5" />
-                        </button>
+                      <Popover.Trigger onclick={() => { progressInputValue = task.progress_current ?? 0; }}>
+                        {#snippet child({ props })}
+                          <button {...props}
+                            class="text-[11px] px-1 py-0.5 rounded-r-full cursor-pointer {badgeClasses} border-l-0"
+                            aria-label="Edit progress"
+                          >
+                            <Pencil class="w-2.5 h-2.5" />
+                          </button>
+                        {/snippet}
                       </Popover.Trigger>
                     </div>
                     <Popover.Content class="w-52 p-3" align="start" side="top" sideOffset={6}>

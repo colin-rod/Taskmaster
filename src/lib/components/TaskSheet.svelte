@@ -1200,14 +1200,14 @@
       <!-- Delete (separate form) -->
       <div class="mt-4 pt-4 border-t border-border-divider">
         <AlertDialog.Root bind:open={deleteAlertOpen}>
-          <AlertDialog.Trigger>
-            <button
-              type="button"
-              class="w-full rounded-md border border-destructive/60 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive hover:bg-destructive/10 hover:border-destructive/80 transition-colors disabled:opacity-50"
-              disabled={deleting}
-            >
-              {deleting ? 'Removing...' : 'Delete task'}
-            </button>
+          <AlertDialog.Trigger disabled={deleting}>
+            {#snippet child({ props })}
+              <button {...props}
+                class="w-full rounded-md border border-destructive/60 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive hover:bg-destructive/10 hover:border-destructive/80 transition-colors disabled:opacity-50"
+              >
+                {deleting ? 'Removing...' : 'Delete task'}
+              </button>
+            {/snippet}
           </AlertDialog.Trigger>
           <AlertDialog.Content>
             <AlertDialog.Header>

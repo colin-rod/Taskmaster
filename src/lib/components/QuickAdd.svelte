@@ -162,13 +162,14 @@
         <!-- Repeat popover -->
         <Popover.Root bind:open={recurrencePopoverOpen}>
           <Popover.Trigger disabled={creating}>
-            <button
-              type="button"
-              class="text-sm px-1.5 py-0.5 rounded transition-colors {isRecurring ? 'text-primary font-medium' : 'text-foreground-secondary hover:text-foreground'}"
-              title="Set recurrence"
-            >
-              ↻
-            </button>
+            {#snippet child({ props })}
+              <button {...props}
+                class="text-sm px-1.5 py-0.5 rounded transition-colors {isRecurring ? 'text-primary font-medium' : 'text-foreground-secondary hover:text-foreground'}"
+                title="Set recurrence"
+              >
+                ↻
+              </button>
+            {/snippet}
           </Popover.Trigger>
           <Popover.Content class="w-72 p-4" align="start">
             <RecurrenceEditor

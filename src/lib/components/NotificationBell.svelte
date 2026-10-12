@@ -75,20 +75,21 @@
 
 <Popover bind:open>
   <PopoverTrigger>
-    <button
-      type="button"
-      class="relative p-1 text-foreground-secondary hover:text-foreground"
-      aria-label="Notifications"
-    >
-      <Bell class="w-5 h-5" />
-      {#if unreadCount > 0}
-        <span
-          class="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[16px] h-4 rounded-full bg-destructive text-[10px] font-medium text-white px-1"
-        >
-          {unreadCount > 99 ? '99+' : unreadCount}
-        </span>
-      {/if}
-    </button>
+    {#snippet child({ props })}
+      <button {...props}
+        class="relative p-1 text-foreground-secondary hover:text-foreground"
+        aria-label="Notifications"
+      >
+        <Bell class="w-5 h-5" />
+        {#if unreadCount > 0}
+          <span
+            class="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[16px] h-4 rounded-full bg-destructive text-[10px] font-medium text-white px-1"
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        {/if}
+      </button>
+    {/snippet}
   </PopoverTrigger>
   <PopoverContent class="w-80 p-0" align="end">
     <div class="flex items-center justify-between px-3 py-2 border-b">
