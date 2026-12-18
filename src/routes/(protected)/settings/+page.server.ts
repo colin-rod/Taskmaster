@@ -1,9 +1,50 @@
 import { redirect, fail } from '@sveltejs/kit';
 import { getSupabaseAdmin } from '$lib/server/supabase-admin.js';
+import { feedLinks, generateFeedToken } from '$lib/server/calendar-feed.js';
 
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const { data } = await locals.supabase
+    .from('profiles')
+    .select('calendar_feed_token')
+    .eq('id', locals.profileId)
+    .maybeSingle();
+
+  const token = data?.calendar_feed_token ?? null;
+  return { calendarFeed: token ? feedLinks(url.origin, token) : null };
+};
+
+/** Give the profile a fresh feed token, replacing (and invalidating) any old one. */
+async function setFeedToken(profileId: string | null, token: string | null) {
+  // Form actions don't run the protected layout's redirect, so check here.
+  if (!profileId) return { message: 'No profile selected' };
+  const { error } = await getSupabaseAdmin()
+    .from('profiles')
+    .update({ calendar_feed_token: token, updated_at: new Date().toISOString() })
+    .eq('id', profileId);
+  return error;
+}
 
 export const actions: Actions = {
+  enableCalendarFeed: async ({ locals }) => {
+    const error = await setFeedToken(locals.profileId, generateFeedToken());
+    if (error) return fail(500, { feedError: 'Could not create the calendar link' });
+    return { feedMessage: 'Calendar link created' };
+  },
+
+  resetCalendarFeed: async ({ locals }) => {
+    const error = await setFeedToken(locals.profileId, generateFeedToken());
+    if (error) return fail(500, { feedError: 'Could not reset the calendar link' });
+    return { feedMessage: 'New link created. The old link no longer works.' };
+  },
+
+  disableCalendarFeed: async ({ locals }) => {
+    const error = await setFeedToken(locals.profileId, null);
+    if (error) return fail(500, { feedError: 'Could not turn off the calendar link' });
+    return { feedMessage: 'Calendar link turned off' };
+  },
+
   switchProfile: async ({ cookies }) => {
     cookies.delete('profile_id', { path: '/' });
     redirect(303, '/pick-profile');
