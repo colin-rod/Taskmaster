@@ -9,11 +9,18 @@
 > (Idea → Upcoming → Outstanding → Done) rather than being rewritten. Link to a
 > `docs/plans/*.md` when one exists so this file stays scannable.
 
-_Last updated: 2026-10-05_
+_Last updated: 2026-12-18_
 
 ---
 
 ## 🔴 Outstanding / In progress
+
+- [ ] **Apply `20261218_calendar_feed.sql` to the Supabase project** before
+  deploying the calendar feed — without the
+  `profiles.calendar_feed_token` column, Settings can't create a link and the
+  feed URL always returns 404. Then create a
+  link in Settings and subscribe from Google Calendar and Apple Calendar on the
+  deployed site (Google can't reach localhost).
 
 - [ ] **Apply `20261002_task_sharing.sql` to the Supabase project** before
   deploying the sharing code — the app now selects `tasks.is_shared` and calls
@@ -51,7 +58,6 @@ _Last updated: 2026-10-05_
 - **Packing list** — `origin/claude/add-packing-list-feature-bOyHj` (2026-05-09)
   only adds a packing list to seed data; unmerged. Decide whether it should
   become a real feature (list templates?) or be deleted.
-- Create calender feed so that tasks can be seen in other calenar apps.
 - on calender view allow pinch to zoom on web,mobile and double click to zoom on desktop
 - change reminders to be relative to due date in additon to absolute (like current)
 - move dark mode button from navbar to settings
@@ -74,6 +80,15 @@ _Last updated: 2026-10-05_
 
 ## ✅ Recently done (rolling, last ~10)
 
+- [x] **Calendar feed (2026-12-18)** — per-profile secret link
+  (`/calendar/<token>.ics`) that Google Calendar, Apple Calendar and Outlook
+  can subscribe to. Open tasks with a due date appear as all-day, non-blocking
+  events (VEVENT, not VTODO — the big calendar apps ignore VTODO in
+  subscriptions); same visibility rule as every other view. Settings has
+  Add to Google / Apple-Outlook buttons, copy, reset and turn off. Read-only;
+  Google refreshes subscriptions only every ~12–24h. Code in
+  `src/lib/utils/ical.ts`, `src/lib/server/calendar-feed.ts`. Migration still
+  to apply (see Outstanding).
 - [x] **"Today" is the local date everywhere (2026-10-04)** — the browser
   reports its time zone in a `tz` cookie (`locals.timeZone`), and the sidebar
   counts, Today / Overdue views, calendar, due filters, due-date colours,
@@ -108,7 +123,3 @@ _Last updated: 2026-10-05_
 - [x] **Completed view sorting & filtering (2026-08-13)**
 - [x] **Removed the Upcoming view (2026-08-13)**
 - [x] **TaskSheet / layout icon + styling pass (2026-08-13)**
-- [x] **Clean & Vibrant redesign, Phases 1–7 (merged 2026-08-11)** — new design
-  tokens, simplified TaskRow, unified Quick Add + global `c` shortcut, re-skinned
-  nav + empty states, `SmartViewShell` + shared nav config, `Button` primitive,
-  dark mode, command palette.

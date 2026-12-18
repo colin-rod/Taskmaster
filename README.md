@@ -11,6 +11,7 @@ A collaborative task management app built with SvelteKit, Svelte 5, Supabase, an
 - **Recurring Tasks** — Daily, weekly (with weekday selection), and monthly frequencies with automatic roll-forward on completion
 - **Checklist Items** — Sub-items within tasks; checking all items auto-completes the parent task
 - **Push Notifications** — Web Push reminders with scheduling presets and a notification center
+- **Calendar Feed** — Subscribe to your open, dated tasks from Google Calendar, Apple Calendar or Outlook
 - **PWA** — Installable as a Progressive Web App with service worker support
 
 ## Prerequisites
@@ -102,6 +103,22 @@ The recurrence rule is stored as JSONB in the `recurrence_rule` column:
   "ends": { "type": "never" }
 }
 ```
+
+## Calendar Feed
+
+Each profile can publish its open tasks with a due date as an iCalendar feed that Google Calendar, Apple Calendar, Outlook and other calendar apps can subscribe to.
+
+1. Apply `supabase/migrations/20261218_calendar_feed.sql`
+2. In **Settings → Calendar Feed**, choose **Create calendar link**
+3. Use **Add to Google Calendar**, **Apple Calendar / Outlook**, or paste the link into your calendar app's "subscribe from URL" option
+
+How it works:
+
+- The feed lives at `/calendar/<token>.ics`. The token is a random secret stored in `profiles.calendar_feed_token`; anyone with the link can read the feed, so **Reset link** issues a new token and **Turn off** clears it.
+- Tasks are published as all-day events (`VEVENT`, marked free/transparent) on their due date. They aren't sent as `VTODO` because Google Calendar, Outlook and Apple Calendar ignore tasks in subscribed calendars.
+- Only open tasks (not done or canceled) with a due date in the last year or later are included, scoped with the same visibility rule as the rest of the app.
+- The feed is read-only. Google Calendar refreshes subscriptions on its own schedule (roughly every 12–24 hours); Apple Calendar and Outlook refresh more often.
+- Calendar apps fetch the feed from their own servers, so it only works on a publicly reachable deployment, not `localhost`.
 
 ## Push Notifications
 

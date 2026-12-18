@@ -3,7 +3,7 @@
   import { toast } from 'svelte-sonner';
   import { calendarSettings } from '$lib/stores/calendarSettings.js';
   import { theme } from '$lib/stores/theme.js';
-  import { Sun, Moon } from '@lucide/svelte';
+  import { Sun, Moon, Copy, Check, CalendarPlus } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button/index.js';
   import { subscribeToPush, unsubscribeFromPush, getExistingSubscription, getPushPermissionState } from '$lib/push.js';
 
@@ -26,6 +26,39 @@
       isSubscribed = !!sub;
     });
   });
+
+  // Calendar feed
+  let feedCopied = $state(false);
+
+  async function copyFeedUrl() {
+    if (!data.calendarFeed) return;
+    try {
+      await navigator.clipboard.writeText(data.calendarFeed.httpsUrl);
+      feedCopied = true;
+      toast.success('Calendar link copied');
+      setTimeout(() => (feedCopied = false), 2000);
+    } catch {
+      toast.error('Could not copy. Select the link and copy it manually.');
+    }
+  }
+
+  /** Form enhancer for the feed actions: optional confirm, then toast the result. */
+  function feedAction(confirmText?: string): import('@sveltejs/kit').SubmitFunction {
+    return ({ cancel }) => {
+      if (confirmText && !window.confirm(confirmText)) {
+        cancel();
+        return;
+      }
+      return async ({ result, update }) => {
+        await update({ reset: false });
+        if (result.type === 'success' && typeof result.data?.feedMessage === 'string') {
+          toast.success(result.data.feedMessage);
+        } else if (result.type === 'failure' && typeof result.data?.feedError === 'string') {
+          toast.error(result.data.feedError);
+        }
+      };
+    };
+  }
 
   // Profile editing state
   let editingName = $state(false);
@@ -259,6 +292,78 @@
           </select>
         </div>
       </div>
+    </div>
+
+    <!-- Calendar Feed -->
+    <div class="rounded-lg border p-4">
+      <h2 class="text-sm font-medium mb-1">Calendar Feed</h2>
+      <p class="text-sm text-foreground-secondary mb-3">
+        See your open tasks with a due date in Google Calendar, Apple Calendar, Outlook or any other
+        calendar app. Tasks show up as all-day entries on their due date. The feed is read-only:
+        complete and edit tasks here.
+      </p>
+
+      {#if data.calendarFeed}
+        <div class="flex flex-wrap gap-2 mb-3">
+          <Button href={data.calendarFeed.googleUrl} target="_blank" rel="noopener noreferrer">
+            <CalendarPlus class="w-4 h-4" />Add to Google Calendar
+          </Button>
+          <Button href={data.calendarFeed.webcalUrl} variant="outline">
+            <CalendarPlus class="w-4 h-4" />Apple Calendar / Outlook
+          </Button>
+        </div>
+
+        <label class="text-xs text-foreground-secondary" for="calendar-feed-url">
+          Or paste this link into your calendar app's "subscribe" / "from URL" option:
+        </label>
+        <div class="flex items-center gap-2 mt-1 mb-3">
+          <input
+            id="calendar-feed-url"
+            type="text"
+            readonly
+            value={data.calendarFeed.httpsUrl}
+            onfocus={(e) => (e.currentTarget as HTMLInputElement).select()}
+            class="flex-1 min-w-0 rounded-md border bg-background px-3 py-2 text-xs font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          />
+          <Button variant="outline" size="sm" onclick={copyFeedUrl} aria-label="Copy calendar link">
+            {#if feedCopied}<Check class="w-4 h-4" />{:else}<Copy class="w-4 h-4" />{/if}
+          </Button>
+        </div>
+
+        <p class="text-xs text-foreground-secondary mb-3">
+          Google Calendar refreshes subscribed calendars on its own schedule, roughly once or twice a
+          day, so changes can take up to a day to appear there. Apple Calendar and Outlook check more
+          often. Anyone with this link can see your tasks, so reset it if it gets shared by mistake.
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          <form
+            method="POST"
+            action="?/resetCalendarFeed"
+            use:enhance={feedAction('Create a new link? Calendars subscribed to the current link will stop updating until you subscribe again with the new one.')}
+          >
+            <Button type="submit" variant="outline" size="sm">Reset link</Button>
+          </form>
+          <form
+            method="POST"
+            action="?/disableCalendarFeed"
+            use:enhance={feedAction('Turn off the calendar feed? Calendars subscribed to it will stop updating.')}
+          >
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              class="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              Turn off
+            </Button>
+          </form>
+        </div>
+      {:else}
+        <form method="POST" action="?/enableCalendarFeed" use:enhance={feedAction()}>
+          <Button type="submit"><CalendarPlus class="w-4 h-4" />Create calendar link</Button>
+        </form>
+      {/if}
     </div>
 
     <!-- Push Notifications -->
