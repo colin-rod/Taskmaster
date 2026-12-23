@@ -6,14 +6,31 @@ import { getSupabaseAdmin } from '$lib/server/supabase-admin.js';
 import { resolveReminderAt } from '$lib/utils/reminders.js';
 import webPush from 'web-push';
 
+function databaseError(error: { message: string }) {
+  console.error('[cron] Database query failed:', error.message);
+  return json({ error: 'Database query failed' }, { status: 500 });
+}
+
 export const GET: RequestHandler = async ({ request }) => {
   const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
+  if (!env.CRON_SECRET || authHeader !== `Bearer ${env.CRON_SECRET}`) {
     return json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  webPush.setVapidDetails(env.VAPID_SUBJECT!, publicEnv.PUBLIC_VAPID_KEY!, env.VAPID_PRIVATE_KEY!);
   const supabaseAdmin = getSupabaseAdmin();
+
+  // This daily run is also what stops Supabase pausing the free project, which
+  // needs a few database requests a day. The two reminder queries below are on
+  // the low side, so read a few more tables. Runs before anything that can
+  // throw (e.g. missing VAPID keys), and any failure is reported as a 500 so
+  // the run shows as failed instead of looking like "no reminders due".
+  const pings = await Promise.all(
+    ['profiles', 'task_lists', 'notifications'].map((table) =>
+      supabaseAdmin.from(table).select('id').limit(1)
+    )
+  );
+  const pingError = pings.find((result) => result.error)?.error;
+  if (pingError) return databaseError(pingError);
 
   const now = new Date().toISOString();
 
@@ -21,7 +38,7 @@ export const GET: RequestHandler = async ({ request }) => {
   //
   // Absolute (reminder_at): the stored instant is the send time, so the
   // due-now filter is a plain column comparison.
-  const { data: absoluteTasks } = await supabaseAdmin
+  const { data: absoluteTasks, error: absoluteError } = await supabaseAdmin
     .from('tasks')
     .select('id, title, reminder_at, assigned_to_user_id, owner_id')
     .lte('reminder_at', now)
@@ -38,7 +55,7 @@ export const GET: RequestHandler = async ({ request }) => {
   const horizon = new Date();
   horizon.setUTCFullYear(horizon.getUTCFullYear() + 1);
 
-  const { data: relativeCandidates } = await supabaseAdmin
+  const { data: relativeCandidates, error: relativeError } = await supabaseAdmin
     .from('tasks')
     .select('id, title, due_at, reminder_offset_minutes, assigned_to_user_id, owner_id')
     .not('reminder_offset_minutes', 'is', null)
@@ -46,6 +63,9 @@ export const GET: RequestHandler = async ({ request }) => {
     .lte('due_at', horizon.toISOString())
     .neq('status', 'done')
     .neq('status', 'canceled');
+
+  const queryError = absoluteError ?? relativeError;
+  if (queryError) return databaseError(queryError);
 
   // Normalise both kinds to {task, scheduledAt} so the delivery loop below
   // doesn't care which kind it's sending.
@@ -65,6 +85,8 @@ export const GET: RequestHandler = async ({ request }) => {
   if (pending.length === 0) {
     return json({ sent: 0 });
   }
+
+  webPush.setVapidDetails(env.VAPID_SUBJECT!, publicEnv.PUBLIC_VAPID_KEY!, env.VAPID_PRIVATE_KEY!);
 
   let sentCount = 0;
 
