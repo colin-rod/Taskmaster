@@ -1,8 +1,7 @@
 name: Reminder Cron
 
 on:
-  schedule:
-    - cron: '*/5 * * * *'
+  # Manual only: the daily run is a Vercel cron (see vercel.json).
   workflow_dispatch:
 
 jobs:

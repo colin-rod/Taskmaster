@@ -9,18 +9,19 @@
 > (Idea → Upcoming → Outstanding → Done) rather than being rewritten. Link to a
 > `docs/plans/*.md` when one exists so this file stays scannable.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-23_
 
 ---
 
 ## 🔴 Outstanding / In progress
 
-- [ ] **Apply `20261218_calendar_feed.sql` to the Supabase project** before
-  deploying the calendar feed — without the
-  `profiles.calendar_feed_token` column, Settings can't create a link and the
-  feed URL always returns 404. Then create a
-  link in Settings and subscribe from Google Calendar and Apple Calendar on the
-  deployed site (Google can't reach localhost).
+- [ ] **Check the daily cron after deploying** — confirm `CRON_SECRET` is set for
+  Production in Vercel, then check that the first run of
+  `/api/cron/notifications` returned 200.
+
+- [ ] **Try the calendar feed on the deployed site** — create a link in Settings
+  and subscribe from Google Calendar and Apple Calendar (Google can't reach
+  localhost). `20261218_calendar_feed.sql` was applied on 2026-12-23.
 
 - [ ] **Apply `20261002_task_sharing.sql` to the Supabase project** before
   deploying the sharing code — the app now selects `tasks.is_shared` and calls
@@ -80,6 +81,12 @@ _Last updated: 2026-12-18_
 
 ## ✅ Recently done (rolling, last ~10)
 
+- [x] **Daily cron keeps Supabase awake (2026-12-23)** — a once-a-day Vercel cron
+  replaces the 5-minute GitHub Actions schedule, and reads a few tables so the
+  free project isn't paused. Database errors now return a 500 instead of
+  looking like "no reminders due". Trade-off: reminders can arrive up to a day
+  late. Also capped Node below 25, because Vercel had moved to Node 26, which
+  the adapter rejects, and every build failed.
 - [x] **Calendar feed (2026-12-18)** — per-profile secret link
   (`/calendar/<token>.ics`) that Google Calendar, Apple Calendar and Outlook
   can subscribe to. Open tasks with a due date appear as all-day, non-blocking
@@ -87,8 +94,7 @@ _Last updated: 2026-12-18_
   subscriptions); same visibility rule as every other view. Settings has
   Add to Google / Apple-Outlook buttons, copy, reset and turn off. Read-only;
   Google refreshes subscriptions only every ~12–24h. Code in
-  `src/lib/utils/ical.ts`, `src/lib/server/calendar-feed.ts`. Migration still
-  to apply (see Outstanding).
+  `src/lib/utils/ical.ts`, `src/lib/server/calendar-feed.ts`.
 - [x] **"Today" is the local date everywhere (2026-10-04)** — the browser
   reports its time zone in a `tz` cookie (`locals.timeZone`), and the sidebar
   counts, Today / Overdue views, calendar, due filters, due-date colours,
@@ -122,4 +128,3 @@ _Last updated: 2026-12-18_
   security-linter warnings on functions.
 - [x] **Completed view sorting & filtering (2026-08-13)**
 - [x] **Removed the Upcoming view (2026-08-13)**
-- [x] **TaskSheet / layout icon + styling pass (2026-08-13)**

@@ -28,9 +28,10 @@ Tailwind v4, bits-ui primitives, deployed on Vercel. Dev server runs on port
   (`reminder_offset_minutes`, resolved against `due_at` at send time by the
   cron). The two are mutually exclusive per task. Logic lives in
   `src/lib/utils/reminders.ts`.
-- **Reminder cron** is a GitHub Actions workflow
-  (`.github/workflows/reminder-cron.yml`, every 5 min) hitting
-  `/api/cron/notifications` with `CRON_SECRET` — not a Vercel cron (Hobby plan).
+- **Reminder cron** is a Vercel cron (`vercel.json`, once a day — the Hobby plan
+  maximum) hitting `/api/cron/notifications` with `CRON_SECRET`. It also keeps
+  the free Supabase project from being paused, so don't remove it. The GitHub
+  Actions workflow `reminder-cron.yml` is a manual trigger only.
 - **"Today" is the user's local date, not the UTC date.** Due dates are
   calendar dates stored as midnight UTC, so compare them as `YYYY-MM-DD` keys
   with the helpers in `src/lib/utils/dates.ts` (`todayKey`, `daysFromToday`,
